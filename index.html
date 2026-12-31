@@ -105,7 +105,7 @@ main{padding:14px}.cards{grid-template-columns:1fr}
 </main>
 </div>
 <script>
-const MAX = 10 * 1024 * 1024;
+const MAX = 50 * 1024 * 1024;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const load = () => { try { return JSON.parse(localStorage.getItem('pda_riwayat')) || []; } catch { return []; } };
@@ -322,7 +322,7 @@ async function convert(files, target) {
   const el = document.createElement('div');
   el.className = 'card';
   el.innerHTML = `<div class="head"><h3>Konversi Berkas</h3>PDF, DOCX, XLSX, JPG, PNG</div>
-  <div class="drop"><i>☁️</i><b>Klik di sini atau drag &amp; drop file</b><span>Ukuran file maksimal: 10 MB</span></div>
+  <div class="drop"><i>☁️</i><b>Klik di sini atau drag &amp; drop file</b><span>Ukuran file maksimal: 50 MB</span></div>
   <input type="file" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" multiple hidden>
   <div class="targets"></div>
   <div class="btns"><button class="btn pick">📂 Pilih File</button><button class="btn go" disabled>▶ Proses Konversi</button></div>
@@ -336,7 +336,7 @@ async function convert(files, target) {
     if (busy || !list.length) return;
     clear();
     if (list.some(f => !TARGETS[extOf(f)])) return status('Pilih PDF, DOCX, XLSX, JPG, atau PNG.');
-    if (list.some(f => f.size > MAX)) return status('File lebih dari 10 MB.');
+    if (list.some(f => f.size > MAX)) return status('File lebih dari 50 MB.');
     if (list.length > 1 && !list.every(f => ['jpg','jpeg','png'].includes(extOf(f)))) return status('Banyak file hanya untuk gambar.');
     files = list;
     for (const t of list.length > 1 ? ['pdf'] : TARGETS[extOf(list[0])]) {
