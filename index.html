@@ -1,12 +1,396 @@
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Konverter Dokumen &amp; PDF</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF Dua Arah</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.11.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<style>
+.targets{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 18px 18px}
+.targets button{padding:10px 20px;border:1px solid #afc0e8;border-radius:8px;background:#fff;color:#0b2265;font-weight:700;cursor:pointer}
+.targets button.on{background:#0668ee;color:#fff}
+.page{width:794px;min-height:1123px;padding:60px;background:#fff;color:#000;font:14px/1.5 Arial,sans-serif;overflow-wrap:anywhere}
+.page p,.page h1,.page h2,.page h3,.page ul,.page ol{margin-bottom:8px}
+.page ul,.page ol{padding-left:24px}
+.page img{max-width:100%;max-height:900px}
+.page table{margin:0 0 10px}.page td,.page th{border:1px solid #555;padding:4px}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#f7f9ff;color:#0b2265}
+header{display:flex;align-items:center;gap:22px;padding:18px 32px;color:#fff;background:linear-gradient(115deg,#0047b3 55%,#006cf0 55% 68%,#0050c4 68%)}
+header h1{font-size:2.3rem}
+.user{margin-left:auto;background:#ffffff1f;padding:13px 20px;border-radius:12px;font-weight:600;white-space:nowrap}
+.logo{font-size:1.3rem;font-weight:800;padding:20px 8px;border-radius:8px;color:#fff;background:#e5252a}
+.logo.x{background:#078a3e}
+.wrap{display:flex;min-height:calc(100vh - 110px)}
+nav{width:220px;flex:none;background:linear-gradient(#003a9b,#002b78);padding:24px 0;color:#fff}
+nav button{display:flex;gap:16px;width:100%;padding:18px 28px;background:none;border:0;color:#fff;font:600 1.05rem inherit;font-family:inherit;cursor:pointer;text-align:left}
+nav button.on{background:#0674f5;border-radius:0 12px 12px 0;width:94%}
+.slogan{text-align:center;margin-top:60px;font-style:italic;font-weight:800;font-size:1.25rem;transform:rotate(-4deg)}
+.slogan span{color:#ffd21f;display:block}
+main{flex:1;padding:24px 28px;min-width:0}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px;text-align:center}
+.hero h2{font-size:2.2rem}
+.icons{display:flex;align-items:center;gap:12px;font-size:2.6rem;color:#0674f5}
+.badge{background:#d7ecff;padding:22px;border-radius:14px;font-weight:700;font-style:italic;transform:rotate(-3deg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
+.card{--c:#0560dd;background:#fff;border:1px solid #d5def3;border-radius:14px;overflow:hidden}
+.card.excel{--c:#06913f}
+.card h3{font-size:1.6rem}
+.head{background:var(--c);color:#fff;padding:18px 28px}
+.drop{margin:18px;border:2px dashed #afc0e8;border-radius:10px;padding:22px;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.drop.over{background:#e6f0ff;border-color:#0674f5}
+.drop i{display:block;font-size:3.4rem;font-style:normal;color:#0674f5;line-height:1.1}
+.drop b{display:block;font-size:1.1rem;margin:6px 0}
+.btns{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}
+.btn{border:0;border-radius:8px;padding:15px 28px;color:#fff;font:700 1.05rem "Segoe UI",sans-serif;background:#0668ee;cursor:pointer}
+.btn.go{background:#06913f}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.status{margin:18px;padding:16px;background:#e2e9f8;border-radius:8px}
+.status strong{color:#0560dd;margin-right:18px}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:20px;padding:20px;background:#fff;border:1px solid #d5def3;border-radius:14px}
+.panel{background:#fff;border:1px solid #d5def3;border-radius:14px;padding:28px;line-height:1.7;overflow-x:auto}
+.panel ol{padding-left:22px}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+td,th{border-bottom:1px solid #d5def3;padding:8px;text-align:left}
+[hidden]{display:none!important}
+@media(max-width:700px){
+header{flex-wrap:wrap;padding:16px}.user{margin:0}
+.wrap{display:block}nav{width:auto;display:flex;flex-wrap:wrap;padding:6px}
+nav button,nav button.on{width:auto;padding:10px 12px;border-radius:8px}.slogan{display:none}
+main{padding:14px}.cards{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PDF</div>
+  <div><h1>PDF Dua Arah</h1><p>Konversi PDF, Word, Excel &amp; Gambar</p></div>
+  <div class="user">👤 Robi Rohman, S.Pd.</div>
+</header>
+<div class="wrap">
+<nav>
+  <button class="on" data-page="beranda">🏠 Beranda</button>
+  <button data-page="riwayat">🕘 Riwayat</button>
+  <button data-page="tentang">ℹ️ Tentang</button>
+  <button data-page="bantuan">❓ Bantuan</button>
+  <button data-page="keluar">🚪 Keluar</button>
+  <div class="slogan">Satu Aplikasi<br>Dua Arah<span>Solusi Terbaik!</span></div>
+</nav>
+<main>
+  <section id="beranda">
+    <div class="hero">
+      <div class="icons"><div class="logo">PDF</div>🔄<div class="logo x">X</div></div>
+      <div><h2>Konversi PDF Dua Arah</h2><p>Ubah PDF, Word, Excel, dan gambar langsung di perangkat Anda.</p></div>
+      <div class="badge">🚀 Mudah • Cepat • Akurat</div>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="features">
+      <div>⚡ <b>Proses Cepat</b><br>Hanya dalam hitungan detik</div>
+      <div>🛡️ <b>Aman &amp; Terpercaya</b><br>File Anda aman dan privat</div>
+      <div>✅ <b>Hasil Berkualitas</b><br>Dokumen rapi dan akurat</div>
+      <div>👍 <b>Mudah Digunakan</b><br>Antarmuka sederhana</div>
+    </div>
+  </section>
+  <section id="riwayat" class="panel" hidden></section>
+  <section id="tentang" class="panel" hidden><h2>Tentang</h2><p>PDF Dua Arah mengubah berkas PDF, DOCX, XLSX, JPG, dan PNG. Berkas diproses di perangkat Anda dan tidak diunggah ke server.</p></section>
+  <section id="bantuan" class="panel" hidden><h2>Bantuan</h2><ol><li>Klik Pilih File atau tarik berkas ke kotak.</li><li>Klik Proses Konversi.</li><li>Hasil otomatis terunduh ke folder Download.</li></ol><p>Internet diperlukan saat halaman dibuka. PDF hasil scan atau foto tidak bisa menjadi teks. Beberapa gambar bisa dipilih sekaligus untuk digabung menjadi satu PDF.</p></section>
+  <section id="keluar" class="panel" hidden><h2>Anda sudah keluar</h2><p>Berkas pilihan sudah dibersihkan. Silakan tutup tab ini, atau klik Beranda untuk kembali.</p></section>
+</main>
+</div>
+<script>
+const MAX = 10 * 1024 * 1024;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load = () => { try { return JSON.parse(localStorage.getItem('pda_riwayat')) || []; } catch { return []; } };
+const save = d => { try { localStorage.setItem('pda_riwayat', JSON.stringify(d)); } catch {} };
+const resetters = [];
+
+async function pdfToExcel(file) {
+  if (!window.pdfjsLib || !window.XLSX) throw Error('Pustaka gagal dimuat. Periksa internet lalu muat ulang.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  const book = XLSX.utils.book_new();
+  let found = 0;
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const items = (await (await pdf.getPage(p)).getTextContent()).items.filter(i => i.str.trim());
+    found += items.length;
+    items.sort((a, b) => b.transform[5] - a.transform[5]);
+    const lines = [];
+    for (const i of items) {
+      const y = i.transform[5], last = lines[lines.length - 1];
+      if (last && Math.abs(last.y - y) < 4) last.items.push(i); else lines.push({ y, items: [i] });
+    }
+    const rows = lines.map(line => {
+      const cells = [];
+      for (const i of line.items.sort((a, b) => a.transform[4] - b.transform[4])) {
+        const x = i.transform[4], c = cells[cells.length - 1];
+        if (c && x - c.end < 7) { c.text += (x - c.end > 1 ? ' ' : '') + i.str; c.end = x + i.width; }
+        else cells.push({ x, end: x + i.width, text: i.str });
+      }
+      return cells;
+    });
+    const cols = [];
+    rows.filter(r => r.length > 1).flat().map(c => c.x).sort((a, b) => a - b)
+      .forEach(x => { if (!cols.length || x - cols[cols.length - 1] > 14) cols.push(x); });
+    const data = rows.map(r => {
+      const out = [];
+      for (const c of r) {
+        let k = cols.filter(x => x <= c.x + 14).length - 1;
+        k = Math.max(k, out.length, 0);
+        out[k] = c.text.trim();
+      }
+      return Array.from(out, v => v || '');
+    });
+    const sheet = XLSX.utils.aoa_to_sheet(data);
+    sheet['!cols'] = Array.from({ length: Math.max(1, ...data.map(r => r.length)) },
+      (_, k) => ({ wch: Math.min(45, Math.max(8, ...data.map(r => (r[k] || '').length + 2))) }));
+    XLSX.utils.book_append_sheet(book, sheet, 'Halaman ' + p);
+  }
+  if (!found) throw Error('PDF tidak berisi teks (kemungkinan hasil scan).');
+  return xlsxBlob(book);
+}
+
+async function excelToPdf(file) {
+  if (!window.XLSX || !window.jspdf) throw Error('Pustaka gagal dimuat. Periksa internet lalu muat ulang.');
+  const book = XLSX.read(await file.arrayBuffer());
+  let doc;
+  for (const name of book.SheetNames) {
+    const ws = book.Sheets[name];
+    if (!ws['!ref'] || book.Workbook?.Sheets?.[book.SheetNames.indexOf(name)]?.Hidden) continue;
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true });
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    const width = range.e.c - range.s.c + 1;
+    const body = rows.map(r => Array.from({ length: width }, (_, k) => ({ content: String(r[k] ?? '') })));
+    // pertahankan sel yang digabung
+    for (const m of ws['!merges'] || []) {
+      const r0 = m.s.r - range.s.r, c0 = m.s.c - range.s.c;
+      if (!body[r0]?.[c0]) continue;
+      Object.assign(body[r0][c0], { colSpan: m.e.c - m.s.c + 1, rowSpan: m.e.r - m.s.r + 1 });
+      for (let r = r0; r <= m.e.r - range.s.r; r++)
+        for (let c = c0; c <= m.e.c - range.s.c; c++)
+          if ((r !== r0 || c !== c0) && body[r]) body[r][c] = null;
+    }
+    const orientation = width > 6 ? 'landscape' : 'portrait';
+    if (!doc) doc = new jspdf.jsPDF({ orientation, format: 'a4' });
+    else doc.addPage('a4', orientation);
+    doc.autoTable({
+      body: body.map(r => r.filter(Boolean)), theme: 'grid', margin: 10,
+      styles: { fontSize: width > 12 ? 6 : 9, cellPadding: 1.5, textColor: 0, lineColor: 120 },
+      horizontalPageBreak: width > 18
+    });
+  }
+  if (!doc) throw Error('Tidak ada lembar berisi data.');
+  return doc.output('blob');
+}
+
+
+const TARGETS = { pdf:['docx','xlsx','jpg','png'], docx:['pdf','xlsx','jpg','png'], xlsx:['pdf','docx','jpg','png'],
+  jpg:['pdf','docx','png'], jpeg:['pdf','docx','png'], png:['pdf','docx','jpg'] };
+const extOf = f => f.name.split('.').pop().toLowerCase();
+const xlsxBlob = book => new Blob([XLSX.write(book, { type:'array', bookType:'xlsx' })]);
+const toBlob = (canvas, t) => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(Error('Gambar terlalu besar.')), t === 'png' ? 'image/png' : 'image/jpeg', .92));
+
+async function openPdf(blob) {
+  if (!window.pdfjsLib) throw Error('Pustaka gagal dimuat. Periksa internet.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return pdfjsLib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
+}
+async function pdfCanvases(blob) {
+  const pdf = await openPdf(blob), out = [];
+  if (pdf.numPages > 50) throw Error('Maksimal 50 halaman untuk hasil gambar.');
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n), viewport = page.getViewport({ scale: 2 });
+    const c = Object.assign(document.createElement('canvas'), { width: viewport.width, height: viewport.height });
+    await page.render({ canvasContext: c.getContext('2d'), viewport }).promise;
+    out.push(c);
+  }
+  return out;
+}
+async function wordDom(file) {
+  const { value } = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+  const body = new DOMParser().parseFromString(value, 'text/html').body;
+  body.querySelectorAll('a').forEach(a => a.removeAttribute('href'));
+  return body;
+}
+async function wordCanvases(file) {
+  const blocks = [...(await wordDom(file)).children];
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-10000px;top:0';
+  document.body.append(host);
+  const add = () => { const d = document.createElement('div'); d.className = 'page'; host.append(d); return d; };
+  try {
+    let page = add();
+    for (const el of blocks) {
+      page.append(el);
+      if (page.offsetHeight > 1123 && page.children.length > 1) { page = add(); page.append(el); }
+    }
+    if (host.children.length > 50) throw Error('Dokumen lebih dari 50 halaman.');
+    const out = [];
+    for (const d of host.children) out.push(await html2canvas(d, { scale: 2 }));
+    return out;
+  } finally { host.remove(); }
+}
+function canvasPdf(canvases) {
+  let doc;
+  for (const c of canvases) {
+    const w = 595, h = w * c.height / c.width, o = w > h ? 'landscape' : 'portrait';
+    if (!doc) doc = new jspdf.jsPDF({ unit:'pt', format:[w, h], orientation:o });
+    else doc.addPage([w, h], o);
+    doc.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, w, h);
+  }
+  return doc.output('blob');
+}
+async function imageCanvas(file) {
+  const img = await createImageBitmap(file);
+  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+  return c;
+}
+const wordBlob = children => docx.Packer.toBlob(new docx.Document({ sections: [{ children }] }));
+async function toWord(file, ext) {
+  const out = [];
+  if (ext === 'pdf') {
+    const pdf = await openPdf(file);
+    let found = false;
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const { items } = await (await pdf.getPage(n)).getTextContent();
+      let line = '', first = true;
+      const flush = () => {
+        if (!line.trim()) return;
+        out.push(new docx.Paragraph({ text: line, pageBreakBefore: n > 1 && first }));
+        first = false; found = true; line = '';
+      };
+      for (const i of items) { line += i.str; if (i.hasEOL) flush(); }
+      flush();
+    }
+    if (!found) throw Error('PDF tidak berisi teks (kemungkinan hasil scan).');
+  } else if (ext === 'xlsx') {
+    const book = XLSX.read(await file.arrayBuffer());
+    for (const name of book.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(book.Sheets[name], { header:1, raw:false, defval:'', blankrows:false });
+      if (!rows.length) continue;
+      const width = Math.max(...rows.map(r => r.length));
+      out.push(new docx.Paragraph({ text: name, heading: docx.HeadingLevel.HEADING_2 }));
+      out.push(new docx.Table({ width: { size: 100, type: 'pct' }, rows: rows.map(r => new docx.TableRow({
+        children: Array.from({ length: width }, (_, k) => new docx.TableCell({ children: [new docx.Paragraph(String(r[k] ?? ''))] })) })) }));
+    }
+  } else {
+    const c = await imageCanvas(file), k = Math.min(1, 600 / c.width, 850 / c.height);
+    const data = await (await toBlob(c, 'png')).arrayBuffer();
+    out.push(new docx.Paragraph({ children: [new docx.ImageRun({ data, transformation: { width: c.width * k, height: c.height * k } })] }));
+  }
+  return wordBlob(out);
+}
+async function wordToExcel(file) {
+  const body = await wordDom(file), book = XLSX.utils.book_new();
+  const tables = [...body.querySelectorAll(':scope > table')];
+  const text = [...body.children].filter(e => e.tagName !== 'TABLE').map(e => [e.textContent]);
+  if (text.length) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(text), 'Teks');
+  tables.forEach((t, i) => XLSX.utils.book_append_sheet(book, XLSX.utils.table_to_sheet(t, { raw: true }), 'Tabel ' + (i + 1)));
+  if (!book.SheetNames.length) throw Error('Dokumen kosong.');
+  return xlsxBlob(book);
+}
+async function convert(files, target) {
+  const file = files[0], ext = extOf(file), image = ['jpg','jpeg','png'].includes(ext);
+  if (target === 'pdf') {
+    if (ext === 'xlsx') return excelToPdf(file);
+    if (ext === 'docx') return canvasPdf(await wordCanvases(file));
+    const list = [];
+    for (const f of files) list.push(await imageCanvas(f));
+    return canvasPdf(list);
+  }
+  if (target === 'docx') return toWord(file, ext);
+  if (target === 'xlsx') return ext === 'pdf' ? pdfToExcel(file) : wordToExcel(file);
+  const canvases = image ? [await imageCanvas(file)]
+    : ext === 'docx' ? await wordCanvases(file)
+    : await pdfCanvases(ext === 'pdf' ? file : await excelToPdf(file));
+  if (canvases.length === 1) return toBlob(canvases[0], target);
+  const zip = new JSZip();
+  for (let i = 0; i < canvases.length; i++) zip.file('halaman-' + (i + 1) + '.' + target, await toBlob(canvases[i], target));
+  return zip.generateAsync({ type: 'blob' });
+}
+
+{
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `<div class="head"><h3>Konversi Berkas</h3>PDF, DOCX, XLSX, JPG, PNG</div>
+  <div class="drop"><i>☁️</i><b>Klik di sini atau drag &amp; drop file</b><span>Ukuran file maksimal: 10 MB</span></div>
+  <input type="file" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" multiple hidden>
+  <div class="targets"></div>
+  <div class="btns"><button class="btn pick">📂 Pilih File</button><button class="btn go" disabled>▶ Proses Konversi</button></div>
+  <div class="status" aria-live="polite"><strong>Status:</strong><span>Siap untuk proses...</span></div>`;
+  $('#cards').append(el);
+  const input = $('input', el), go = $('.go', el), drop = $('.drop', el), box = $('.targets', el);
+  const status = t => $('.status span', el).textContent = t;
+  let files = [], target = '', busy = false;
+  const clear = () => { files = []; target = ''; box.innerHTML = ''; go.disabled = true; };
+  const choose = list => {
+    if (busy || !list.length) return;
+    clear();
+    if (list.some(f => !TARGETS[extOf(f)])) return status('Pilih PDF, DOCX, XLSX, JPG, atau PNG.');
+    if (list.some(f => f.size > MAX)) return status('File lebih dari 10 MB.');
+    if (list.length > 1 && !list.every(f => ['jpg','jpeg','png'].includes(extOf(f)))) return status('Banyak file hanya untuk gambar.');
+    files = list;
+    for (const t of list.length > 1 ? ['pdf'] : TARGETS[extOf(list[0])]) {
+      const b = document.createElement('button');
+      b.textContent = t.toUpperCase();
+      b.onclick = () => {
+        if (busy) return;
+        target = t; go.disabled = false;
+        [...box.children].forEach(x => x.classList.toggle('on', x === b));
+      };
+      box.append(b);
+    }
+    status('Dipilih: ' + list.map(f => f.name).join(', ') + '. Pilih format hasil.');
+  };
+  drop.onclick = $('.pick', el).onclick = () => input.click();
+  input.onchange = () => { choose([...input.files]); input.value = ''; };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); choose([...e.dataTransfer.files]); };
+  go.onclick = async () => {
+    busy = true; go.disabled = true; status('Sedang memproses...');
+    try {
+      const blob = await convert(files, target);
+      const zipped = ['jpg','png'].includes(target) && blob.type === 'application/zip';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = files[0].name.replace(/\.[^.]+$/, '') + '.' + (zipped ? 'zip' : target);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      status('Selesai. Cek folder Download.');
+      save([{ n: files[0].name, j: extOf(files[0]).toUpperCase() + ' ke ' + target.toUpperCase(), t: new Date().toLocaleString('id-ID') }, ...load()].slice(0, 50));
+    } catch (e) {
+      status('Gagal: ' + (e.name === 'PasswordException' ? 'PDF berkata sandi.' : e.message));
+    }
+    busy = false; go.disabled = !target;
+  };
+  resetters.push(() => { if (!busy) { clear(); status('Siap untuk proses...'); } });
+}
+
+function history() {
+  const d = load();
+  $('#riwayat').innerHTML = '<h2>Riwayat</h2>' + (d.length
+    ? '<table><tr><th>Waktu</th><th>Jenis</th><th>File</th></tr>' + d.map(r => `<tr><td>${esc(r.t)}</td><td>${esc(r.j)}</td><td>${esc(r.n)}</td></tr>`).join('') + '</table><button class="btn">Hapus riwayat</button>'
+    : '<p>Belum ada konversi. Mulai dari Beranda.</p>');
+  const b = $('#riwayat button');
+  if (b) b.onclick = () => { save([]); history(); };
+}
+document.querySelectorAll('nav button').forEach(btn => btn.onclick = () => {
+  const page = btn.dataset.page;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === btn));
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== page);
+  if (page === 'riwayat') history();
+  if (page === 'keluar') resetters.forEach(f => f());
+});
+</script>
+</body>
 </html>
