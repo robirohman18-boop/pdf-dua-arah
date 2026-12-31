@@ -191,7 +191,7 @@ async function excelToPdf(file) {
 }
 
 
-const TARGETS = { pdf:['docx','xlsx','jpg','png'], docx:['pdf','xlsx','jpg','png'], xlsx:['pdf','docx','jpg','png'],
+const TARGETS = { xls:['pdf','docx','jpg','png'], pdf:['docx','xlsx','jpg','png'], docx:['pdf','xlsx','jpg','png'], xlsx:['pdf','docx','jpg','png'],
   jpg:['pdf','docx','png'], jpeg:['pdf','docx','png'], png:['pdf','docx','jpg'] };
 const extOf = f => f.name.split('.').pop().toLowerCase();
 const xlsxBlob = book => new Blob([XLSX.write(book, { type:'array', bookType:'xlsx' })]);
@@ -299,7 +299,7 @@ async function wordToExcel(file) {
   return xlsxBlob(book);
 }
 async function convert(files, target) {
-  const file = files[0], ext = extOf(file), image = ['jpg','jpeg','png'].includes(ext);
+  const file = files[0], ext = extOf(file) === 'xls' ? 'xlsx' : extOf(file), image = ['jpg','jpeg','png'].includes(ext);
   if (target === 'pdf') {
     if (ext === 'xlsx') return excelToPdf(file);
     if (ext === 'docx') return canvasPdf(await wordCanvases(file));
@@ -323,7 +323,7 @@ async function convert(files, target) {
   el.className = 'card';
   el.innerHTML = `<div class="head"><h3>Konversi Berkas</h3>PDF, DOCX, XLSX, JPG, PNG</div>
   <div class="drop"><i>☁️</i><b>Klik di sini atau drag &amp; drop file</b><span>Ukuran file maksimal: 50 MB</span></div>
-  <input type="file" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" multiple hidden>
+  <input type="file" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png" multiple hidden>
   <div class="targets"></div>
   <div class="btns"><button class="btn pick">📂 Pilih File</button><button class="btn go" disabled>▶ Proses Konversi</button></div>
   <div class="status" aria-live="polite"><strong>Status:</strong><span>Siap untuk proses...</span></div>`;
@@ -335,11 +335,10 @@ async function convert(files, target) {
   const choose = list => {
     if (busy || !list.length) return;
     clear();
-    if (list.some(f => !TARGETS[extOf(f)])) return status('Pilih PDF, DOCX, XLSX, JPG, atau PNG.');
+    if (list.some(f => !TARGETS[extOf(f)])) return status('Format tidak didukung. File .doc lama harus disimpan ulang sebagai .docx.');
     if (list.some(f => f.size > MAX)) return status('File lebih dari 50 MB.');
-    if (list.length > 1 && !list.every(f => ['jpg','jpeg','png'].includes(extOf(f)))) return status('Banyak file hanya untuk gambar.');
     files = list;
-    for (const t of list.length > 1 ? ['pdf'] : TARGETS[extOf(list[0])]) {
+    for (const t of new Set(list.flatMap(f => TARGETS[extOf(f)]))) {
       const b = document.createElement('button');
       b.textContent = t.toUpperCase();
       b.onclick = () => {
@@ -357,19 +356,50 @@ async function convert(files, target) {
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); choose([...e.dataTransfer.files]); };
   go.onclick = async () => {
-    busy = true; go.disabled = true; status('Sedang memproses...');
+    busy = true; go.disabled = true;
+    const results = [], failed = [];
+    const kind = f => extOf(f) === 'jpeg' ? 'jpg' : extOf(f);
+    const base = f => f.name.replace(/\.[^.]+$/, '');
+    // semua gambar ke PDF digabung menjadi satu berkas
+    const merge = target === 'pdf' && files.every(f => ['jpg','png'].includes(kind(f)));
+    const jobs = merge ? [files] : files.map(f => [f]);
+    for (const [i, job] of jobs.entries()) {
+      const f = job[0];
+      status(`Memproses ${i + 1} dari ${jobs.length}: ${f.name}`);
+      try {
+        let blob = f; // format sudah sama: disertakan apa adanya
+        if (kind(f) !== target) {
+          if (!TARGETS[extOf(f)].includes(target)) throw Error('tidak bisa diubah ke ' + target.toUpperCase());
+          blob = await convert(job, target);
+        }
+        const ext = blob.type === 'application/zip' ? 'zip' : target;
+        let name = base(f) + '.' + ext;
+        if (results.some(r => r.name === name)) name = base(f) + '-' + (i + 1) + '.' + ext;
+        results.push({ name, blob, from: f });
+      } catch (e) {
+        failed.push(f.name + ' (' + (e.name === 'PasswordException' ? 'PDF berkata sandi' : e.message) + ')');
+      }
+    }
     try {
-      const blob = await convert(files, target);
-      const zipped = ['jpg','png'].includes(target) && blob.type === 'application/zip';
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = files[0].name.replace(/\.[^.]+$/, '') + '.' + (zipped ? 'zip' : target);
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      status('Selesai. Cek folder Download.');
-      save([{ n: files[0].name, j: extOf(files[0]).toUpperCase() + ' ke ' + target.toUpperCase(), t: new Date().toLocaleString('id-ID') }, ...load()].slice(0, 50));
+      if (results.length) {
+        let { blob, name } = results[0];
+        if (results.length > 1) {
+          const zip = new JSZip();
+          results.forEach(r => zip.file(r.name, r.blob));
+          blob = await zip.generateAsync({ type: 'blob' });
+          name = 'hasil-konversi.zip';
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        const t = new Date().toLocaleString('id-ID');
+        save([...results.map(r => ({ n: r.from.name, j: extOf(r.from).toUpperCase() + ' ke ' + target.toUpperCase(), t })), ...load()].slice(0, 50));
+      }
+      status((results.length ? 'Selesai. Cek folder Download.' : 'Tidak ada file yang berhasil.') + (failed.length ? ' Gagal: ' + failed.join(', ') : ''));
     } catch (e) {
-      status('Gagal: ' + (e.name === 'PasswordException' ? 'PDF berkata sandi.' : e.message));
+      status('Gagal: ' + e.message);
     }
     busy = false; go.disabled = !target;
   };
